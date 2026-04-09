@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: household-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:finance_assistant}
+    username: ${DB_USER:finance_user}
+    password: ${DB_PASSWORD:finance_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: household
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    schemas: household
+    default-schema: household
+
+server:
+  port: ${SERVER_PORT:8083}
+
+service:
+  key: ${SERVICE_KEY:dev-service-key}
+
+services:
+  finance:
+    url: ${FINANCE_SERVICE_URL:http://localhost:8081}
+  notification:
+    url: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+
+logging:
+  level:
+    com.financeassistant.household: INFO

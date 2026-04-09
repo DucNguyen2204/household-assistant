@@ -1,0 +1,40 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:finance_assistant}
+    username: ${DB_USER:finance_user}
+    password: ${DB_PASSWORD:finance_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+jwt:
+  secret: ${JWT_SECRET:6U8/CSzMdPYTk6aEjuLA3SGEWvf/MTs1DrvUuxV9nMlrKWdaxKT29Z22VI4CDifkqGWlRsoN+z05hex7jKnaCQ==}
+  access-expiry-ms: ${JWT_ACCESS_EXPIRY_MS:900000}
+  refresh-expiry-ms: ${JWT_REFRESH_EXPIRY_MS:604800000}
+
+anthropic:
+  api-key: ${ANTHROPIC_API_KEY:}
+
+server:
+  port: ${SERVER_PORT:8081}
+
+grpc:
+  server:
+    port: ${GRPC_PORT:9091}
+
+service:
+  key: ${SERVICE_KEY:dev-service-key}
+
+logging:
+  level:
+    com.financeassistant: INFO
+    org.springframework.security: WARN

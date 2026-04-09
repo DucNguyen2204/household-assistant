@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: bank-import-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:finance_assistant}?currentSchema=${DB_SCHEMA:bank_import}
+    username: ${DB_USER:finance_user}
+    password: ${DB_PASSWORD:finance_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: ${DB_SCHEMA:bank_import}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    default-schema: ${DB_SCHEMA:bank_import}
+    schemas: ${DB_SCHEMA:bank_import}
+
+server:
+  port: ${SERVER_PORT:8082}
+
+grpc:
+  client:
+    finance-service:
+      address: static://${FINANCE_SERVICE_GRPC_HOST:localhost}:${FINANCE_SERVICE_GRPC_PORT:9091}
+      negotiation-type: plaintext
+
+service:
+  key: ${SERVICE_KEY:dev-service-key}
+
+encryption:
+  key: ${ENCRYPTION_KEY:dGVzdC1lbmNyeXB0aW9uLWtleS0zMmJ5dGVzISE=}
+
+logging:
+  level:
+    com.financeassistant.bankimport: INFO

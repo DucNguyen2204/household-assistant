@@ -1,0 +1,81 @@
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+
+  finance-service:
+    build:
+      context: ./finance-service
+      target: development
+    volumes:
+      - ./finance-service:/app
+      - gradle_cache:/root/.gradle
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: finance_assistant
+      DB_SCHEMA: public
+      DB_USER: finance_user
+      DB_PASSWORD: finance_pass
+      JWT_SECRET: dev-secret-key-min-32-chars-long!!
+      JWT_ACCESS_EXPIRY_MS: 900000
+      JWT_REFRESH_EXPIRY_MS: 604800000
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SERVICE_KEY: dev-service-key-min-32-chars!!
+      GRPC_PORT: 9091
+      SERVER_PORT: 8081
+    ports:
+      - "8081:8081"
+      - "9091:9091"
+      - "5005:5005"
+
+  bank-import-service:
+    build:
+      context: ./bank-import-service
+      target: development
+    volumes:
+      - ./bank-import-service:/app
+      - gradle_cache:/root/.gradle
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: finance_assistant
+      DB_SCHEMA: bank_import
+      DB_USER: finance_user
+      DB_PASSWORD: finance_pass
+      FINANCE_SERVICE_GRPC_HOST: finance-service
+      FINANCE_SERVICE_GRPC_PORT: 9091
+      SERVICE_KEY: dev-service-key-min-32-chars!!
+      ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMmJ5dGVzISE=
+      SERVER_PORT: 8082
+    ports:
+      - "8082:8082"
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+      target: development
+    environment:
+      JWT_SECRET: dev-secret-key-min-32-chars-long!!
+      FINANCE_SERVICE_URL: http://finance-service:8081
+      BANK_IMPORT_SERVICE_URL: http://bank-import-service:8082
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+
+volumes:
+  gradle_cache:

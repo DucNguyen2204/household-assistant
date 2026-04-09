@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package com.financeassistant.finance.grpc;
+
+option java_package = "com.financeassistant.common.grpc";
+option java_outer_classname = "TransactionImportProto";
+option java_multiple_files = true;
+
+service TransactionImportService {
+  rpc BatchImport(BatchImportRequest) returns (BatchImportResponse);
+}
+
+message BatchImportRequest {
+  string user_id      = 1;
+  string service_key  = 2;
+  repeated ImportRow rows = 3;
+  string household_id = 4;
+}
+
+message ImportRow {
+  string date             = 1;
+  string amount           = 2;
+  string type             = 3;
+  string description      = 4;
+  string import_reference = 5;
+  string bank_name        = 6;
+}
+
+message BatchImportResponse {
+  int32 imported_count = 1;
+  int32 merged_count   = 2;
+  repeated string errors = 3;
+}

@@ -1,0 +1,172 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: finance-postgres
+    environment:
+      POSTGRES_DB: finance_assistant
+      POSTGRES_USER: finance_user
+      POSTGRES_PASSWORD: finance_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finance_user -d finance_assistant"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  finance-service:
+    build:
+      context: ./finance-service
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: finance-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: finance_assistant
+      DB_SCHEMA: finance
+      DB_USER: finance_user
+      DB_PASSWORD: finance_pass
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_EXPIRY_MS: 900000
+      JWT_REFRESH_EXPIRY_MS: 604800000
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      SERVICE_KEY: ${SERVICE_KEY}
+      GRPC_PORT: 9091
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    ports:
+      - "8081:8081"
+      - "9091:9091"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bank-import-service:
+    build:
+      context: ./bank-import-service
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: bank-import-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: finance_assistant
+      DB_SCHEMA: bank_import
+      DB_USER: finance_user
+      DB_PASSWORD: finance_pass
+      FINANCE_SERVICE_GRPC_HOST: finance-service
+      FINANCE_SERVICE_GRPC_PORT: 9091
+      SERVICE_KEY: ${SERVICE_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      finance-service:
+        condition: service_started
+
+  household-service:
+    build:
+      context: .
+      dockerfile: household-service/Dockerfile
+      target: runtime
+    container_name: household-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: finance_assistant
+      DB_USER: finance_user
+      DB_PASSWORD: finance_pass
+      SERVICE_KEY: ${SERVICE_KEY}
+      FINANCE_SERVICE_URL: http://finance-service:8081
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
+
+  shopping-service:
+    build:
+      context: .
+      dockerfile: shopping-service/Dockerfile
+      target: runtime
+    container_name: shopping-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: finance_assistant
+      DB_USER: finance_user
+      DB_PASSWORD: finance_pass
+      SERVICE_KEY: ${SERVICE_KEY}
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+      target: runtime
+    container_name: notification-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: finance_assistant
+      DB_USER: finance_user
+      DB_PASSWORD: finance_pass
+      SERVICE_KEY: ${SERVICE_KEY}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: finance-gateway
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      FINANCE_SERVICE_URL: http://finance-service:8081
+      BANK_IMPORT_SERVICE_URL: http://bank-import-service:8082
+      HOUSEHOLD_SERVICE_URL: http://household-service:8083
+      SHOPPING_SERVICE_URL: http://shopping-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    ports:
+      - "8080:8080"
+    depends_on:
+      - finance-service
+      - bank-import-service
+      - household-service
+      - shopping-service
+      - notification-service
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: finance-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - gateway
+
+volumes:
+  postgres_data:
